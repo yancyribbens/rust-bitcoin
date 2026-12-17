@@ -135,8 +135,18 @@ impl encoding::Decode for Inventory {
 pub struct BlockLocator(Vec<BlockHash>);
 
 impl BlockLocator {
-    /// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
-    const MAX_LOCATOR_HASHES: usize = 101;
+    /// The maximum size locator includes 10 initial hashes, then begins
+    /// increasing the step size exponentially.  That is, the first 10 steps
+    /// increase by 1, then starting at step 11, the step size doubles for each
+    /// hash until the max height of `u32::MAX` is reached.
+    ///
+    /// For locators with more than 10 hashes, the step size is calculated as:
+    /// 10 + &sum;<sup><i>31</i></sup><sub><i>i</i>=0</sub> <i>x<sub>i</sub></i>
+    /// Where `i` is the number of steps above 10.
+    ///
+    /// The first step after 42 (10 + 32 + 1) will cause the height to exceed
+    /// `u32::MAX` (2 ^ 32).
+    const MAX_LOCATOR_HASHES: usize = 43;
 
     /// Returns the locator hashes, ordered newest to oldest.
     pub fn hashes(&self) -> &[BlockHash] { &self.0 }
@@ -153,12 +163,13 @@ impl BlockLocator {
         F: FnMut(u32) -> Result<BlockHash, E>,
     {
         let mut hashes = Vec::with_capacity(Self::MAX_LOCATOR_HASHES);
-        let mut step: u32 = 1;
+        let mut step = 1;
         let mut height = tip_height;
 
         loop {
             hashes.push(get_ancestor(height)?);
-            if height == 0 || hashes.len() >= Self::MAX_LOCATOR_HASHES {
+            debug_assert!(hashes.len() <= Self::MAX_LOCATOR_HASHES);
+            if height == 0 {
                 break;
             }
             height = height.saturating_sub(step);
