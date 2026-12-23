@@ -136,7 +136,7 @@ pub struct BlockLocator(Vec<BlockHash>);
 
 impl BlockLocator {
     /// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
-    pub const MAX_LOCATOR_HASHES: usize = 101;
+    const MAX_LOCATOR_HASHES: usize = 101;
 
     /// Returns the locator hashes, ordered newest to oldest.
     pub fn hashes(&self) -> &[BlockHash] { &self.0 }
