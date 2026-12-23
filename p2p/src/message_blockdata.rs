@@ -135,17 +135,7 @@ impl encoding::Decode for Inventory {
 pub struct BlockLocator(Vec<BlockHash>);
 
 impl BlockLocator {
-    /// The maximum size locator includes 10 initial hashes, then begins
-    /// increasing the step size exponentially.  That is, the first 10 steps
-    /// increase by 1, then starting at step 11, the step size doubles for each
-    /// hash until the max height of `u32::MAX` is reached.
-    ///
-    /// For locators with more than 10 hashes, the step size is calculated as:
-    /// 10 + &sum;<sup><i>31</i></sup><sub><i>i</i>=0</sub> <i>x<sub>i</sub></i>
-    /// Where `i` is the number of steps above 10.
-    ///
-    /// The first step after 42 (10 + 32 + 1) will cause the height to exceed
-    /// `u32::MAX` (2 ^ 32).
+    // The first step after 42 (10 + 32 + 1) will cause the height to exceed 32::MAX`.
     const MAX_LOCATOR_HASHES: usize = 43;
 
     /// Returns the locator hashes, ordered newest to oldest.
